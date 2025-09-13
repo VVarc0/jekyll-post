@@ -1,0 +1,66 @@
+#! /bin/bash
+# A for automate Jekyll's standard fo front matter and file name
+# Made by Marco Fienili
+
+# HELP TEXT
+readonly HELP_TEXT="Usage: $(basename "$0") [-r | --remove] POST_NAME [SOURCE_CONTENT]
+
+Options:
+    
+-r, --remove    remove source content file
+
+Arguments:
+    POST_NAME       Name for the new post (required)
+    SOURCE_CONTENT  File to use as content (optional)"
+
+# Utility functions
+show_help() { # Shows help text
+    echo "$HELP_TEXT"
+    exit "${1:-0}"
+}
+
+die() { #write on stderr
+    echo "Error: Invalid usage (${1})" >&2
+    echo "Try '$(basename "$0") --help' for more informations." >&2
+    exit "${2:-1}"
+}
+
+# Utility flags and variables
+REMOVE=false # Remove SOURCE_CONTENT file's flag
+ARGS=() # NON-OPTIONS arguments
+
+# args checker
+for arg in "$@"; do
+    case $arg in
+    -r|--remove) REMOVE=true ;;
+    -h|--help) show_help ;;
+    -*|--*) die "Unknown option: $arg" ;;
+    *) ARGS+=("$arg") ;;  # Everyelse that's not and option
+    esac
+done
+
+# Validation: if ARGS is empty then die()
+[[ ${ARGS[@]} -eq 0 ]] && die "POST_NAME is required" 
+
+# START
+DATE=$(date +%Y-%m-%d) # today's date YYYY-MM-DD format
+TITLE="${ARGS[0]}" # title of the article/post/etc and of the file
+SOURCE_CONTENT_PATH="${ARGS[1]}" # the SOURCE_CONTENT document
+FILE_NAME="${DATE}-${TITLE// /-}.md" # the name of the file will be created
+
+# write to FILE_NAME file
+cat > "$FILE_NAME" << EOF
+---
+title: ${TITLE}
+date: ${DATE}
+tags:
+---
+EOF
+
+# append content if provided
+if [ -n "${SOURCE_CONTENT_PATH}" ] && [ -f "${SOURCE_CONTENT_PATH}" ]; then
+    cat "${SOURCE_CONTENT_PATH}" >> "$FILE_NAME"
+    [ "$REMOVE" = true ] && rm "${SOURCE_CONTENT_PATH}" # if REMOVE flag is true: remove SOURCE_CONTENT file
+fi
+
+exit 0
